@@ -1,5 +1,28 @@
 const fetch = require('node-fetch');
 
+function isBlockedHost(urlStr) {
+    try {
+        const parsed = new URL(urlStr);
+        const hostname = parsed.hostname.toLowerCase();
+        const blockedPatterns = [
+            /^localhost$/i,
+            /^127\.\d+\.\d+\.\d+$/,
+            /^10\.\d+\.\d+\.\d+$/,
+            /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/,
+            /^192\.168\.\d+\.\d+$/,
+            /^0\.0\.0\.0$/,
+            /^::1$/,
+            /^\[::1\]$/,
+            /^169\.254\.\d+\.\d+$/,
+            /\.local$/i,
+            /\.internal$/i,
+        ];
+        return blockedPatterns.some(p => p.test(hostname));
+    } catch {
+        return true;
+    }
+}
+
 async function handleSsCommand(sock, chatId, message, match) {
     if (!match) {
         await sock.sendMessage(chatId, {
@@ -21,6 +44,13 @@ async function handleSsCommand(sock, chatId, message, match) {
         if (!url.startsWith('http://') && !url.startsWith('https://')) {
             return sock.sendMessage(chatId, {
                 text: '❌ Please provide a valid URL starting with http:// or https://',
+                quoted: message
+            });
+        }
+
+        if (isBlockedHost(url)) {
+            return sock.sendMessage(chatId, {
+                text: '❌ Screenshots of internal/private network addresses are not allowed.',
                 quoted: message
             });
         }
